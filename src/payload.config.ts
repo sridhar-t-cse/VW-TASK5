@@ -1,7 +1,8 @@
 import path from 'path'
-import { buildFigmaConfig } from '@payloadcms/figma'
+import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
+import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
@@ -12,7 +13,19 @@ import { TeamMembers } from './collections/TeamMembers'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-export default buildFigmaConfig({
+const secret = process.env.PAYLOAD_SECRET
+
+if (!secret) {
+  throw new Error('PAYLOAD_SECRET must be set in the local environment.')
+}
+
+export default buildConfig({
+  secret,
+  db: sqliteAdapter({
+    client: {
+      url: process.env.DATABASE_URI || 'file:./payload.db',
+    },
+  }),
   admin: {
     user: Admins.slug,
     constrainWidth: true,
@@ -41,5 +54,4 @@ export default buildFigmaConfig({
     defaultLocale: 'en',
   },
   plugins: [mcpPlugin({})],
-  figma: {},
 })
